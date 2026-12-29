@@ -11,43 +11,66 @@
 -- `Deny` it holds the op instead, writes the client a STDERR_ERROR carrying
 -- the reason (nix_store_core::worker::put_stderr with `Failed`) and closes the
 -- connection, which leaves the daemon's side of the conversation untouched.
-
 import std::sync::Arc
+
 import nix_store_core::worker::Request
+
 import crate::record::Peer
 
-export data Verdict = Allow | Deny String
-  deriving (Debug, Clone, PartialEq, Eq)
+@derive Debug Clone PartialEq Eq
+pub data Verdict
+  = Allow
+  | Deny String
 
-export class Policy
-  decide : &self -> &Peer -> &Request -> Verdict
+rust
+  pub trait Policy {
+      fn decide(&self, __vlt_a1: &Peer, __vlt_a2: &Request) -> Verdict;
+  }
 
 -- The hook as a capability: whichever implementation the program provides.
-export newtype PolicyHook = PolicyHook (export Arc<dyn Policy + Send + Sync>)
+rust
+  #[repr(transparent)]
+  pub struct PolicyHook(pub Arc<dyn Policy + Send + Sync>);
 
 instance Clone PolicyHook
-  clone : &self -> Self
-  clone self = PolicyHook (Arc::clone (&self.0))
+  clone : &Self -> Self
+  clone it = PolicyHook $ Arc::clone $ &it.0
 
 -- Phase 1: every op is allowed.
-export data AllowAll = AllowAll
+@derive Debug Clone Copy PartialEq Eq PartialOrd Ord Hash
+pub data AllowAll = AllowAll
 
 instance Policy AllowAll
-  decide : &self -> &Peer -> &Request -> Verdict
-  decide self _peer _request = Allow
+  decide : &Self -> &Peer -> &Request -> Verdict
+  decide it _peer _request = Allow
 
-export allow_all : PolicyHook
-allow_all = PolicyHook (Arc::new AllowAll)
+pub allow_all : PolicyHook
+allow_all = PolicyHook $ Arc::new AllowAll
 
 -- The verdict as the log spells it.
-export verdict_text : &Verdict -> String
+pub verdict_text : &Verdict -> String
 verdict_text v =
-  case v of
-    Allow -> .to_string "allow"
-    Deny why -> "deny: #{why}"
+  | v is Allow    = "allow".to_string ()
+  | v is Deny why = format!("deny: {why}")
 
-test "phase 1 allows everything"
-  peer = Peer { uid = 1000, gid = 100, pid = 1 }
-  req = Request { code = 1, op = None, paths = Vec::new () }
-  assert_eq! \-> allow_all ().0.decide (&peer) (&req) \-> Allow
-  assert_eq! \-> verdict_text (&Allow) \-> "allow"
+rust
+  #[cfg(test)]
+  mod __vlt_tests {
+      use super::*;
+
+      #[test]
+      fn phase_1_allows_everything() {
+          let peer = Peer {
+              uid: 1000,
+              gid: 100,
+              pid: 1,
+          };
+          let req = Request {
+              code: 1,
+              op: None,
+              paths: Vec::new(),
+          };
+          assert_eq!(allow_all().0.decide(&peer, &req), Allow);
+          assert_eq!(verdict_text(&Allow), "allow");
+      }
+  }
