@@ -1,15 +1,19 @@
 [package]
-name = "vdaemon-proxy"
+name = "id_vdaemon-proxy"
 version = "0.1.0"
 edition = "2024"
 authors = ["Industrial <tom.wieland@gmail.com>"]
 description = "A logging proxy in front of nix-daemon: every worker-protocol op as one JSON line"
 license = "MIT"
+repository = "https://github.com/Industrial/id_vdaemon-proxy"
+homepage = "https://github.com/Industrial/id_vdaemon-proxy"
+readme = "README.md"
+keywords = ["nix", "nix-daemon", "proxy", "logging", "voltaic"]
+categories = ["command-line-utilities"]
+# The crate is the Rust and Voltaic sources; the Nix and devenv files are for
+# the repository, not for crates.io.
+include = ["src/**", "build.rs", "Cargo.toml", "Cargo.lock", "README.md", "LICENSE", "CHANGELOG.md"]
 build = "build.rs"
-
-# Standalone crate: its own Cargo.lock for buildRustPackage, and no shared
-# rust/Cargo.lock with the other rust/tools/* in flight.
-[workspace]
 
 [dependencies]
 # One id_effect version per build (types do not unify): pinned exactly, like
@@ -22,7 +26,7 @@ id_effect_config = "=0.13.0"
 libc = "0.2"
 # The worker protocol's grammar (nix_store_core::worker). default.nix roots its
 # source at rust/tools so the path resolves.
-nix-store-core = { path = "../nix-store-core" }
+nix-store-core = { package = "id_vstore", version = "=0.1.0" }
 # Native answers (src/native.vlt, src/conform.vlt): the store database, read-only,
 # through nix-store-core's own rusqlite (bundled SQLite), and the SHA-256 of a NAR
 # as the daemon streams it. Both are already in nix-store-core's tree.
@@ -37,13 +41,13 @@ tokio = { version = "1", features = ["io-util", "net", "sync", "signal"] }
 [dev-dependencies]
 # Test store databases with Nix's schema (nix-store-core's `testdb`), for the
 # tests only: the build keeps core's plain API.
-nix-store-core = { path = "../nix-store-core", features = ["test-support"] }
+nix-store-core = { package = "id_vstore", version = "=0.1.0", features = ["test-support"] }
 
 # Voltaic as a library: build.rs compiles src/*.vlt into OUT_DIR. Pinned
 # exactly; 0.2.0 has silent miscompiles that 0.2.1 fixes.
 [build-dependencies]
-voltaic-driver = "=0.3.0"
-voltaic-diag = "=0.3.0"
+voltaic-driver = "=3.1.0"
+voltaic-diag = "=3.1.0"
 
 [lib]
 name = "vdaemon_proxy"
