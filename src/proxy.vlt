@@ -26,7 +26,7 @@ import tokio::net::{UnixListener, UnixStream}
 
 import tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf}
 
-import id_effect::{Effect, HNil, Never, Schedule, Scope, Stream, fail, from_async, succeed, suspend, zip_par}
+import id_effect::{Effect, HNil, Never, Schedule, Scope, Stream, fail, from_async, from_result, succeed, suspend, zip_par}
 
 import crate::tap::Event::{OpEnded, OpStarted, TapLost}
 
@@ -101,11 +101,6 @@ rust
       native: Option<Arc<NativeMode>>,
       answered: AtomicBool,
   }
-
-lifted : given <A: Send + 'static> Result A ProxyError -> Effect A ProxyError HNil
-lifted r =
-  | r is Ok a = succeed a
-  | r is Err e = fail e
 
 -- Show the tap a chunk and log what it makes of it. In conformance mode the
 -- checker is shown it too; what it leaves to do after the chunk is written
@@ -340,7 +335,7 @@ serve_client stream id settings =
   upstream = settings.upstream.clone ()
   ended = Arc::clone (&s)
   failed = Arc::clone (&s)
-  (((suspend (move \-> lifted (connect_upstream peer upstream))).flat_map (move \daemon -> relay s stream daemon)).catch (move \e -> log_failure failed e)).map (move \_ -> log_end ended)
+  (((suspend (move \-> from_result (connect_upstream peer upstream))).flat_map (move \daemon -> relay s stream daemon)).catch (move \e -> log_failure failed e)).map (move \_ -> log_end ended)
 
 log_failure : Arc Session -> ProxyError -> Effect () Never HNil
 log_failure s e =

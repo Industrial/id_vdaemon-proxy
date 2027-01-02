@@ -14,7 +14,7 @@ import std::sync::Arc
 
 import std::time::Duration
 
-import id_effect::{Effect, HNil, Never, Schedule, effect, fail, succeed, suspend}
+import id_effect::{Effect, HNil, Never, Schedule, effect, from_result, succeed, suspend}
 
 import id_effect_config::{Config, ConfigEnv, ConfigError}
 
@@ -213,13 +213,8 @@ listener_of p =
   ((l.set_nonblocking true).map_err (\e -> Listen (e.to_string ())))?
   (tokio::net::UnixListener::from_std l).map_err (\e -> Listen (e.to_string ()))
 
-lifted : given <A: Send + 'static> Result A AppError -> Effect A AppError HNil
-lifted r =
-  | r is Ok a = succeed a
-  | r is Err e = fail e
-
 listen : Paths -> Effect tokio::net::UnixListener AppError HNil
-listen p = suspend (move \-> lifted (listener_of p))
+listen p = suspend (move \-> from_result (listener_of p))
 
 pub program : Effect () AppError ConfigEnv
 program =
