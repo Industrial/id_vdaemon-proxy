@@ -1,6 +1,6 @@
 [package]
 name = "id_vdaemon-proxy"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 authors = ["Industrial <tom.wieland@gmail.com>"]
 description = "A logging proxy in front of nix-daemon: every worker-protocol op as one JSON line"
