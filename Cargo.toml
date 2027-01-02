@@ -18,19 +18,19 @@ build = "build.rs"
 [dependencies]
 # One id_effect version per build (types do not unify): pinned exactly, like
 # nix-store-core and vcache.
-id_effect = "=0.13.0"
-id_effect_cli = "=0.13.0"
-id_effect_config = "=0.13.0"
+id_effect = "=0.15.0"
+id_effect_cli = "=0.15.0"
+id_effect_config = "=0.15.0"
 # The raw per-thread setresuid/setfsuid calls that let the upstream connection
 # carry the client's uid (src/upstream.vlt).
 libc = "0.2"
 # The worker protocol's grammar (nix_store_core::worker). default.nix roots its
 # source at rust/tools so the path resolves.
-nix-store-core = { package = "id_vstore", version = "=0.1.0" }
+nix-store-core = { package = "id_vstore", version = "=0.3.1" }
 # Native answers (src/native.vlt, src/conform.vlt): the store database, read-only,
 # through nix-store-core's own rusqlite (bundled SQLite), and the SHA-256 of a NAR
 # as the daemon streams it. Both are already in nix-store-core's tree.
-rusqlite = { version = "0.37", features = ["bundled"] }
+rusqlite = { version = "0.41", features = ["bundled"] }
 serde_json = "1"
 sha2 = "0.10"
 # The NAR chunks nix_store_core::nar::stream yields (native NarFromPath).
@@ -41,7 +41,7 @@ tokio = { version = "1", features = ["io-util", "net", "sync", "signal"] }
 [dev-dependencies]
 # Test store databases with Nix's schema (nix-store-core's `testdb`), for the
 # tests only: the build keeps core's plain API.
-nix-store-core = { package = "id_vstore", version = "=0.1.0", features = ["test-support"] }
+nix-store-core = { package = "id_vstore", version = "=0.3.1", features = ["test-support"] }
 
 # Voltaic as a library: build.rs compiles src/*.vlt into OUT_DIR. Pinned
 # exactly; 0.2.0 has silent miscompiles that 0.2.1 fixes.
